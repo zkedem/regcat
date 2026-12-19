@@ -9,7 +9,7 @@ IF ERRORLEVEL 1 ( :: Command line mode
 	IF "%~1" == "" SET /A "needshelp=1"
 	IF "%~1" == "/?" SET /A "needshelp|=1"
 	IF !needshelp! NEQ 0 ( :: If no arguments or /? as only argument
-		ECHO Concatenates Windows Registry files to a single file. 1>&2
+		ECHO Concatenates Windows Registry files to a single file or to standard output. 1>&2
 		ECHO. 1>&2
 		ECHO %0 file1.reg file2.reg ... [/O:filename] 1>&2
 		ECHO %0 /A 1>&2
@@ -28,8 +28,8 @@ IF ERRORLEVEL 1 ( :: Command line mode
 		ECHO Added "Concatenate" to File Explorer context menu. 1>&2
 		(CALL )
 	) ELSE (
-		FOR %%a IN (%*) DO (
-			SET "argument=%%a"
+		FOR %%A IN (%*) DO (
+			SET "argument=%%A"
 			IF NOT !argument:/O:^=! == !argument! ( :: Set output file
 				SET "filename=!argument:/O:=!"
 			) ELSE ( :: Add to list of input files
@@ -37,25 +37,31 @@ IF ERRORLEVEL 1 ( :: Command line mode
 			)
 		)
 		ECHO Windows Registry Editor Version 5.00 > "!filename!"
-		TYPE !filelist! 2>NUL | findstr /R /V /C:"^Windows Registry Editor Version 5\.00$" >> "!filename!"
+		FOR %%F IN (!filelist!) DO TYPE "%%F" 2>NUL | findstr /R /V /C:"^Windows Registry Editor Version 5\.00$" >> "!filename!"
 	)
-) ELSE ( :: GUI operation
-	IF NOT "%~2" == "" ( :: Drag-and-drop mode
-		SET "htaargs=%*"
-	) ELSE ( :: Context menu mode
-		FOR /F "usebackq delims=" %%a IN (`mshta "%~f0" /U`) DO SET "uuid=%%a"
-		COPY "%~1" "%TMP%\!uuid!.rgc" > NUL
-		SET "htaargs=/D:"%TMP%^" /E /S:2 /X:rgc"
-	)
-	START /B mshta "%~f0" !htaargs!
-)
+	ENDLOCAL
+	GOTO :EOF
+) 
 ENDLOCAL
+:: GUI operation
+:: Drag-and-drop mode
+IF NOT "%~2" == "" GOTO :draganddrop
+:: Context menu mode
+FOR /F "usebackq delims=" %%U IN (`mshta "%~f0" /U`) DO SET "uuid=%%U"
+COPY "%~f1" "%TMP%\%uuid%.rgc" > NUL
+SET "htaargs=/D:"%TMP%" /E /S:5 /X:rgc"
+GOTO :launchhta
+:draganddrop
+SET "htaargs=%*"
+:launchhta
+START /B mshta "%~f0" %htaargs%
 GOTO :EOF
 -->
 <!-- HTML application section -->
+<!DOCTYPE html>
 <html>
 	<head>
-		<hta:application id="app" border="none" showInTaskBar="no">
+		<hta:application id="app" border="none" showInTaskBar="no"/>
 		<script language="JScript">
 			var False = 0;
 			var True = 1;
@@ -74,8 +80,8 @@ GOTO :EOF
 					}
 				}
 			})();
-			onerror = function(message) {
-				alert(message);
+			onerror = function(message, source, lineno, colno, error) {
+				alert("Error from line " + lineno + ":\n" + message);
 				close();
 			};
 			onload = function() {

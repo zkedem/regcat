@@ -4,11 +4,11 @@ Concatenates Windows Registry files to a single file.
 ## How to use
 Simply type the names of the files you wish to combine in the Command Prompt, followed by the output file.
 ```
-C:\>regcat somefile.reg someotherfile.reg /O:combined.reg
+regcat somefile.reg someotherfile.reg /O:combined.reg
 ```
 You can output to the console by omitting the /O option.
 ```
-C:\>regcat somefile.reg someotherfile.reg
+regcat somefile.reg someotherfile.reg
 ```
 
 ## Drag-and-drop
@@ -21,13 +21,13 @@ This feature is powered by HTML and JavaScript embedded in the batch file. See [
 ## Context menu support
 You can also use regcat from the context menu in File Explorer. To enable context menu support, use this command:
 ```
-C:\>regcat /A
+regcat /A
 ```
 This will add a "Concatenate" option to the right-click menu for .reg files, which brings up the same "Save as…" dialog as for drag-and-drop mode.\
 \
 To remove the context menu option, use this command:
 ```
-C:\>regcat /R
+regcat /R
 ```
 
 ## License
